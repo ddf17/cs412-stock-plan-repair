@@ -1,0 +1,104 @@
+{
+  "command": "python -m planrepair.generate",
+  "generator_sha256": "3cd10723c81fdcf6d3ec24ef9ed070f3b9baa65b2c9b0dbaff52cce13d547913",
+  "generator_version": 1,
+  "outputs_sha256": {
+    "episodes.jsonl": "82055565521df5f8dfbbd42df61846fa1120630c476eb7749e1461b51aae1832",
+    "pilot_episodes.jsonl": "66d9a2787e55d91c0f2febc6965cc7a2e5f816a7c8883c9751fcefd872556e4c",
+    "splits.csv": "11b1cd6c811b13380003381c6a72bec69622d04b544fb3f285ffc72258456bdb",
+    "validation_report.json": "1a2a28e29aa2229cde04d091f97d9af9e1826cd6b525710ec0777fbf0c291117"
+  },
+  "protocol": {
+    "base_tasks_per_seed": 25,
+    "cash_withdrawal_bps": [
+      800,
+      4000
+    ],
+    "extra_base_rule": "25th base repeats usable training week seed (0,1,2)",
+    "formal_seeds": [
+      0,
+      1,
+      2
+    ],
+    "generalization": "Not generated here; reserve compound disturbances for a separate cohort",
+    "initial_held_stocks": 3,
+    "initial_position_bps": [
+      300,
+      3000
+    ],
+    "initial_value_usd": 100000.0,
+    "modeled_fill_adverse_slippage_bps": [
+      0,
+      1200
+    ],
+    "negative_controls": "All ten unavailable on one of five availability regimes; report separately",
+    "partial_fill_fraction_bps": [
+      2000,
+      8000
+    ],
+    "pilot_bases": 10,
+    "pilot_seed": 10000,
+    "selection": "No label balancing, no rejection of valid updated plans, no solver-driven resampling",
+    "severity_index": "(observation_week_index + seed) % 5; independent of solver outcomes",
+    "simulation": "Historical closes only; accounts, withdrawals, fills and availability are synthetic controls",
+    "split_rule": "24 usable weeks; first floor(0.6*n), next through floor(0.8*n), rest test",
+    "target_invested_bps": [
+      9300,
+      9700
+    ],
+    "unavailable_severity_cycle": [
+      1,
+      2,
+      3,
+      4,
+      10
+    ],
+    "updates_per_base": [
+      "price",
+      "cash",
+      "unavailable",
+      "partial_exec"
+    ]
+  },
+  "source": {
+    "doi": "10.24432/C5788V",
+    "file": "dow_jones_index.data",
+    "license": "CC BY 4.0",
+    "observation_dates": [
+      "2011-01-07",
+      "2011-01-14",
+      "2011-01-21",
+      "2011-01-28",
+      "2011-02-04",
+      "2011-02-11",
+      "2011-02-18",
+      "2011-02-25",
+      "2011-03-04",
+      "2011-03-11",
+      "2011-03-18",
+      "2011-03-25",
+      "2011-04-01",
+      "2011-04-08",
+      "2011-04-15",
+      "2011-04-21",
+      "2011-04-29",
+      "2011-05-06",
+      "2011-05-13",
+      "2011-05-20",
+      "2011-05-27",
+      "2011-06-03",
+      "2011-06-10",
+      "2011-06-17",
+      "2011-06-24"
+    ],
+    "rows": 750,
+    "sha256": "24b8f83168153d9cd0bc6121d3979bd8c70fb7b58a94b920194135cbe003090b",
+    "stocks": 30,
+    "url": "https://archive.ics.uci.edu/static/public/312/dow%2Bjones%2Bindex.zip",
+    "used_columns": [
+      "stock",
+      "date",
+      "close"
+    ]
+  }
+}

@@ -2,7 +2,7 @@
 
 简化实验计划，供组员协作使用。目标是回答：**失效交易计划的特征，能否帮助我们选出更有效、更省时间的修复方法？**
 
-**目前僅完成 toy 流程驗證。** 此 checkout 已有 Shu 的三個修復工具與 validator，以及 Sanhorn 的特徵、分類實驗和可載入模型。正式歷史案例、固定切分與標籤仍待交付。Dadi 可從下方的 [分類器串接與重跑](#classifier-handoff) 開始。
+**正式历史案例与固定划分已交付，模型结果仍为 toy。** 此 checkout 已有 Shu 的三个修复工具与 validator，以及 Sanhorn 的特征、分类实验和可加载 toy 模型。[data/README.md](data/README.md) 说明新生成的 300 个正式案例、40 个独立 pilot、数据来源和复现方法。正式修复标签与训练结果仍需按新数据运行；不要把 toy 模型当作正式模型。
 
 ## 1. 先跑 40 个案例的 pilot
 
@@ -89,6 +89,8 @@
 <a id="classifier-handoff"></a>
 
 ## 分類器串接與重跑
+
+**正式输入已就绪：** `data/episodes.jsonl`（300 行）、`data/splits.csv`（180/60/60 案例，14/5/5 周），包含 `meta.prices_before`。运行 `python -m planrepair.generate` 可离线重现。pilot 单列为 `data/pilot_episodes.jsonl`。完整规则、15 个明确标记的无解控制案例和验证记录见 [正式数据说明](data/README.md)。下面 toy 产物的性质不变。
 
 **`artifacts/toy/` 全部是串接用的 toy 產物。** 這批資料來自 `planrepair.toy`，共 48 個 base task、192 個 episode、24 個觀察週。86 個原計畫有效，排除後有 54 個 R1、52 個 R2，R3 與 no_success 的樣本數均為 0。toy 的 train / validation / test 分別為 14 / 5 / 5 週、61 / 22 / 23 個失效案例。正式報告數字仍待組內資料到齊。
 

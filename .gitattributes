@@ -1,0 +1,7 @@
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.jsonl text eol=lf
+*.csv text eol=lf
+# Preserve the upstream bytes so its pinned source checksum works on all OSes.
+data/source/dow_jones_index.data -text whitespace=cr-at-eol

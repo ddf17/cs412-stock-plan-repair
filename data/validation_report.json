@@ -1,0 +1,109 @@
+{
+  "formal": {
+    "base_tasks": 75,
+    "checks": "IDs, families, lagged historical prices, split boundaries, cent arithmetic, executed shares, per-fill fees, cash/holdings reconciliation and valid pre-update plans passed",
+    "episodes": 300,
+    "explicit_all_unavailable_controls": {
+      "test": 3,
+      "train": 9,
+      "validation": 3
+    },
+    "original_plans": {
+      "invalid": 141,
+      "valid": 159
+    },
+    "original_violation_counts": {
+      "NEGATIVE_CASH": 66,
+      "UNAVAILABLE_TRADE": 75
+    },
+    "seeds": {
+      "0": 100,
+      "1": 100,
+      "2": 100
+    },
+    "splits": {
+      "test": {
+        "episodes": 60,
+        "weeks": [
+          "2011-05-27",
+          "2011-06-03",
+          "2011-06-10",
+          "2011-06-17",
+          "2011-06-24"
+        ]
+      },
+      "train": {
+        "episodes": 180,
+        "weeks": [
+          "2011-01-14",
+          "2011-01-21",
+          "2011-01-28",
+          "2011-02-04",
+          "2011-02-11",
+          "2011-02-18",
+          "2011-02-25",
+          "2011-03-04",
+          "2011-03-11",
+          "2011-03-18",
+          "2011-03-25",
+          "2011-04-01",
+          "2011-04-08",
+          "2011-04-15"
+        ]
+      },
+      "validation": {
+        "episodes": 60,
+        "weeks": [
+          "2011-04-21",
+          "2011-04-29",
+          "2011-05-06",
+          "2011-05-13",
+          "2011-05-20"
+        ]
+      }
+    },
+    "updates": {
+      "cash": 75,
+      "partial_exec": 75,
+      "price": 75,
+      "unavailable": 75
+    }
+  },
+  "pilot": {
+    "base_tasks": 10,
+    "checks": "IDs, families, lagged historical prices, split boundaries, cent arithmetic, executed shares, per-fill fees, cash/holdings reconciliation and valid pre-update plans passed",
+    "episodes": 40,
+    "explicit_all_unavailable_controls": {
+      "pilot": 2
+    },
+    "original_plans": {
+      "invalid": 20,
+      "valid": 20
+    },
+    "original_violation_counts": {
+      "NEGATIVE_CASH": 10,
+      "UNAVAILABLE_TRADE": 10
+    },
+    "seeds": {
+      "10000": 40
+    },
+    "splits": {
+      "pilot": {
+        "episodes": 40,
+        "weeks": [
+          "2011-01-14",
+          "2011-01-21",
+          "2011-01-28",
+          "2011-02-04",
+          "2011-02-11"
+        ]
+      }
+    },
+    "updates": {
+      "cash": 10,
+      "partial_exec": 10,
+      "price": 10,
+      "unavailable": 10
+    }
+  }
+}

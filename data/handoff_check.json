@@ -1,0 +1,139 @@
+{
+  "checks": [
+    "Episode round-trip and generation audit",
+    "All 300 rows accepted by existing feature/split CLI",
+    "All 300 labels aligned by existing classifier loader",
+    "Existing formal calendar-week and 60/20/20 checks passed",
+    "Three expanding training folds available",
+    "All returned repair outputs rechecked by independent validator",
+    "No classifier trained; no validation/test model selection performed"
+  ],
+  "commands": [
+    "python -m pytest -q",
+    "python -m planrepair.label --episodes data/pilot_episodes.jsonl --out /tmp/cs412-pilot-check --time-limit 1.0",
+    "python -m planrepair.label --episodes data/episodes.jsonl --out /tmp/cs412-formal-handoff-check --time-limit 1.0",
+    "python -m planrepair.features --episodes data/episodes.jsonl --splits data/splits.csv --out /tmp/cs412-formal-features.csv"
+  ],
+  "cv_invalid_train_weeks": [
+    {
+      "fit": [
+        "2011-01-10",
+        "2011-01-17",
+        "2011-01-24",
+        "2011-01-31",
+        "2011-02-07"
+      ],
+      "fit_rows": 35,
+      "validation": [
+        "2011-02-14",
+        "2011-02-21",
+        "2011-02-28"
+      ],
+      "validation_rows": 15
+    },
+    {
+      "fit": [
+        "2011-01-10",
+        "2011-01-17",
+        "2011-01-24",
+        "2011-01-31",
+        "2011-02-07",
+        "2011-02-14",
+        "2011-02-21",
+        "2011-02-28"
+      ],
+      "fit_rows": 50,
+      "validation": [
+        "2011-03-07",
+        "2011-03-14",
+        "2011-03-21"
+      ],
+      "validation_rows": 17
+    },
+    {
+      "fit": [
+        "2011-01-10",
+        "2011-01-17",
+        "2011-01-24",
+        "2011-01-31",
+        "2011-02-07",
+        "2011-02-14",
+        "2011-02-21",
+        "2011-02-28",
+        "2011-03-07",
+        "2011-03-14",
+        "2011-03-21"
+      ],
+      "fit_rows": 67,
+      "validation": [
+        "2011-03-28",
+        "2011-04-04",
+        "2011-04-11"
+      ],
+      "validation_rows": 18
+    }
+  ],
+  "episodes_with_timeout": 0,
+  "feature_columns": [
+    "mean_abs_price_change",
+    "max_abs_price_change",
+    "cash_shortfall_ratio",
+    "concentration_excess",
+    "investment_shortfall",
+    "blocked_tickers",
+    "remaining_buy_ratio",
+    "remaining_sell_ratio",
+    "remaining_orders",
+    "executed_share_ratio"
+  ],
+  "feature_rows": 300,
+  "interpretation": "Compatibility smoke check, not policy timing or classifier evaluation. Actual labels/timings should be regenerated under the agreed experimental hardware and limit. All 15 no_success cases in this check are explicit all-unavailable boundary controls.",
+  "label_counts": {
+    "R1": 76,
+    "R2": 34,
+    "R3": 16,
+    "no_action": 159,
+    "no_success": 15
+  },
+  "label_counts_by_split": {
+    "test": {
+      "R1": 14,
+      "R2": 7,
+      "R3": 3,
+      "no_action": 33,
+      "no_success": 3
+    },
+    "train": {
+      "R1": 46,
+      "R2": 21,
+      "R3": 9,
+      "no_action": 95,
+      "no_success": 9
+    },
+    "validation": {
+      "R1": 16,
+      "R2": 6,
+      "R3": 4,
+      "no_action": 31,
+      "no_success": 3
+    }
+  },
+  "label_time_limit_s": 1.0,
+  "missing_feature_cells": 0,
+  "packages": {
+    "numpy": "2.5.5",
+    "ortools": "9.15.6755",
+    "pandas": "3.1.2",
+    "pytest": "9.2.0",
+    "scikit-learn": "1.9.1"
+  },
+  "python": "3.12.16",
+  "source_artifact_hashes": {
+    "episodes.jsonl": "82055565521df5f8dfbbd42df61846fa1120630c476eb7749e1461b51aae1832",
+    "generation_manifest.json": "060624c0119e8ce43b9644b8e2a0096f205d561dc418e65730172992637fdc4f",
+    "splits.csv": "11b1cd6c811b13380003381c6a72bec69622d04b544fb3f285ffc72258456bdb"
+  },
+  "tool_errors": 0,
+  "tool_outcome_rows": 423,
+  "upstream_code_commit": "49e17ad068c5339e7b9ddf1504370cef54dcdd39"
+}

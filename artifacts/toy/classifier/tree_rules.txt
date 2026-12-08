@@ -1,0 +1,12 @@
+toy | train-fitted decision tree | {'max_depth': 3}
+Class order: ['R1', 'R2']
+|--- cash_shortfall_ratio <= 0.000669
+|   |--- remaining_buy_ratio <= 0.736886
+|   |   |--- remaining_buy_ratio <= 0.725518
+|   |   |   |--- class: R2
+|   |   |--- remaining_buy_ratio >  0.725518
+|   |   |   |--- class: R1
+|   |--- remaining_buy_ratio >  0.736886
+|   |   |--- class: R2
+|--- cash_shortfall_ratio >  0.000669
+|   |--- class: R1

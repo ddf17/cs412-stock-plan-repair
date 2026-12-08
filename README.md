@@ -2,7 +2,7 @@
 
 简化实验计划，供组员协作使用。目标是回答：**失效交易计划的特征，能否帮助我们选出更有效、更省时间的修复方法？**
 
-**当前状态：实验计划，尚未完成实现或验证，没有实验结果。** 核心实验使用 Python、scikit-learn 和 OR-Tools，在 CPU 上运行；大模型是可选扩展。
+**目前僅完成 toy 流程驗證。** 此 checkout 已有 Shu 的三個修復工具與 validator，以及 Sanhorn 的特徵、分類實驗和可載入模型。正式歷史案例、固定切分與標籤仍待交付。Dadi 可從下方的 [分類器串接與重跑](#classifier-handoff) 開始。
 
 ## 1. 先跑 40 个案例的 pilot
 
@@ -85,4 +85,63 @@
 - [ ] 未见复合扰动测试和案例分析
 - [ ] 可复现代码、参数、运行命令与结果文件
 - [ ] Final report：12 月 9 日截止；正文最多 6 页，至少 11pt、1 英寸页边距，参考文献另计。关键方法和结果放正文，附录只放补充材料。
+
+<a id="classifier-handoff"></a>
+
+## 分類器串接與重跑
+
+**`artifacts/toy/` 全部是串接用的 toy 產物。** 這批資料來自 `planrepair.toy`，共 48 個 base task、192 個 episode、24 個觀察週。86 個原計畫有效，排除後有 54 個 R1、52 個 R2，R3 與 no_success 的樣本數均為 0。toy 的 train / validation / test 分別為 14 / 5 / 5 週、61 / 22 / 23 個失效案例。正式報告數字仍待組內資料到齊。
+
+在 repo 根目錄使用 Python 3.11 建立環境。隨附 toy 模型的實跑環境是 Python 3.11.15，下列安裝指令會還原對應套件版本。
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt -c artifacts/toy/requirements.lock.txt
+python -m pytest -q
+```
+
+### Dadi 的最小 Python 範例
+
+以下範例已在儲存模型後、另一個 Python 行程中執行，輸出 `R1`。
+
+```python
+from planrepair.classifier import load_classifier
+from planrepair.episode import iter_episodes
+
+model = load_classifier("artifacts/toy/classifier/classifier.joblib")
+ep = next(e for e in iter_episodes("artifacts/toy/episodes.jsonl")
+          if e.episode_id == "toy-s0-b019-cash")
+print(model.predict(ep))
+```
+
+在策略實驗開始時載入一次正式模型。對每個已判定失效的原始 Episode，計時範圍直接包住 `model.predict(ep)`。回傳值是 `R1`、`R2`、`R3` 或 `no_success` 字串，Dadi 可接著套用第 4 節的工具及 fallback 規則。
+
+### 從頭重跑 toy 驗證
+
+```bash
+python -m planrepair.toy --n-base 48 --seed 0 --out artifacts/toy/episodes.jsonl
+python -m planrepair.label --episodes artifacts/toy/episodes.jsonl --out artifacts/toy --time-limit 1.0
+python -m planrepair.features --episodes artifacts/toy/episodes.jsonl --out artifacts/toy/features.csv
+python -m planrepair.experiment --toy --features artifacts/toy/features.csv --labels artifacts/toy/labels.csv --out artifacts/toy/classifier
+```
+
+最後一個指令依序完成調參、validation 選擇、模型儲存和載入，最後評估 test。主比較依序為多數類、Decision Tree、Gaussian NB、kNN、Random Forest。市場單組在這批 toy 資料中為 N/A，因為每個案例只有更新後價格。其餘八個特徵可計算。各欄公式、單位、資料對齊、缺值與同分處理方式，以及所有輸出檔索引見 [分類實驗說明](docs/classifier.md)。
+
+### 收到正式資料後
+
+Dadi 提供 `data/episodes.jsonl` 與固定 split，Shu 提供相同案例的 `results/labels.csv` 及標註時限。若 split 已在 Episode 內，特徵指令可省略 `--splits data/splits.csv`。如需價格變動特徵，支援的額外欄位是 `meta.prices_before`，內容為當時已知的各原計畫股票更新前價格。
+
+```bash
+python -m planrepair.features --episodes data/episodes.jsonl --splits data/splits.csv --out artifacts/formal/features.csv
+python -m planrepair.experiment --features artifacts/formal/features.csv --labels results/labels.csv --out artifacts/formal/classifier
+```
+
+若僅缺 labels 且組內已固定標註時限，可先將 `TIME_LIMIT_S` 設為 Shu 確認的秒數，再執行下列指令。toy 所用的 1 秒是本次驗證參數。
+
+```bash
+python -m planrepair.label --episodes data/episodes.jsonl --out results --time-limit "${TIME_LIMIT_S:?set the agreed labeling limit in seconds}"
+```
+
+正式模型路徑為 `artifacts/formal/classifier/classifier.joblib`。同目錄的 `results.md` 會產生供 final report 使用的英文 Results。
 

@@ -1,0 +1,4 @@
+split,weeks,R1,R2,R3,no_success,no_action
+train,14,31,30,0,0,51
+validation,5,12,10,0,0,18
+test,5,11,12,0,0,17

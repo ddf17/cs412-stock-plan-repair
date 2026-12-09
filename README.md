@@ -2,7 +2,7 @@
 
 简化实验计划，供组员协作使用。目标是回答：**失效交易计划的特征，能否帮助我们选出更有效、更省时间的修复方法？**
 
-**正式分類器已完成，可供 Dadi 串接六種修復策略。** 模型使用 300 個正式歷史案例中的 141 個失效案例完成訓練、選模與評估。載入範例與實跑指令見[分類器交付](#classifier-handoff)，資料來源與固定切分見[資料說明](data/README.md)。
+**正式分類、六種策略與複合擾動實驗均已完成。** 1 秒預算下，分類器與固定順序都修好正式測試的 24/27 個失效案例，兩者平均耗時分別為 1.57 與 0.64 毫秒。實驗方法、預算曲線和案例分析見[英文 final report](output/pdf/final_report.pdf)。
 
 ## 1. 先跑 40 个案例的 pilot
 
@@ -81,10 +81,41 @@
 - [x] 40-case pilot、模拟器与独立 validator
 - [x] 约 300 个正式案例、标签与固定划分（3 个 seed 合计）
 - [x] 分类器比较与特征消融
-- [ ] 修复策略比较与预算曲线
-- [ ] 未见复合扰动测试和案例分析
-- [ ] 可复现代码、参数、运行命令与结果文件
-- [ ] Final report：12 月 9 日截止；正文最多 6 页，至少 11pt、1 英寸页边距，参考文献另计。关键方法和结果放正文，附录只放补充材料。
+- [x] 修复策略比较与预算曲线
+- [x] 未见复合扰动测试和案例分析
+- [x] 可复现代码、参数、运行命令与结果文件
+- [x] Final report：12 月 9 日截止；正文最多 6 页，至少 11pt、1 英寸页边距，参考文献另计。关键方法和结果放正文，附录只放补充材料。
+
+## 六種策略與未見擾動的實測結果
+
+正式測試包含 60 個原始案例，33 個原計畫有效、直接通過。下表是剩餘 27 個失效案例在 1000 ms、最多三次呼叫下的結果。每個案例和預算獨立跑三次。三次均修好相同的 24 個案例，另外三個是十檔股票全數不可交易的控制案例。
+
+| 策略 | 修復數 / 27 | 平均工具次數 | 平均端到端 ms |
+| --- | ---: | ---: | ---: |
+| 不修復 | 0 | 0.00 | 0.01 |
+| 訓練多數類優先（R1） | 24 | 1.70 | 0.62 |
+| 固定順序 R1 → R2 → R3 | 24 | 1.70 | 0.64 |
+| R3 優先 | 24 | 1.22 | 81.68 |
+| 只在純現金違規時選 R1 的規則 | 24 | 1.22 | 3.21 |
+| 凍結分類器 | 24 | 1.22 | 1.57 |
+
+同樣五個測試週另生成 30 個「現金減少＋股票不可交易」案例，使用獨立 base 與 seed 101–106。凍結模型預測首選工具的四類 Macro-F1 從 0.950 降到 0.164。允許 fallback 後，所有主動修復策略均修好 24/30，六個全暫停控制案例均未修復。完整表含分組信賴區間、呼叫數、平均與 P95 耗時、成功修復的訂單修改幅度。[策略對比表](artifacts/policy/summary.csv) · [預算曲線](artifacts/policy/budget_curve.png) · [按週配對差異](artifacts/policy/paired_differences.csv) · [排除控制案例](artifacts/policy/without_controls.csv)
+
+### 重現與核對
+
+在下方 Python 環境安裝步驟完成後，於 repo 根目錄執行。以下路徑將重跑產物寫入獨立目錄，原始測量保存在 `artifacts/policy/`。
+
+```bash
+PYTHONHASHSEED=0 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 python -m planrepair.policy_experiment --out /tmp/stock-policy-rerun
+python -m planrepair.policy_audit --out /tmp/stock-policy-rerun
+python -m planrepair.policy_audit --out artifacts/policy
+python -m pytest -q
+```
+
+- **時限**採用 1、10、100、1000 ms。預先固定三輪、隨機交錯實際執行順序，用獨立 pilot 暖機，各工具只用剩餘預算。原計畫檢查、分類器的特徵計算、推論、工具與驗證皆計入。晚於期限驗證完的有效候選也算失敗，記錄實際耗時。現有同步工具可能在期限後才返回，尤其 R3 的內部求解時間下限是 10 ms。
+- **不確定性**用相同的週抽樣配對所有策略，重抽五個觀察週 5000 次，保留一週內的所有案例及三輪。延遲和極短預算的成功率會隨機器負載變動。
+- **原始產物**包括 [執行參數與輸入雜湊](artifacts/policy/protocol.json)、[每次策略執行](artifacts/policy/runs.csv)、[逐次工具與候選訂單](artifacts/policy/attempts.jsonl)、[複合案例](artifacts/policy/compound_episodes.jsonl)、[複合案例離線標籤](artifacts/policy/compound_labels.csv)、[凍結分類器的泛化結果](artifacts/policy/selector_shift.csv)。複合案例的離線標註在策略測量之後執行。
+- **報告**的 [LaTeX 原始檔](report/final_report.tex) 可從根目錄用 `pdflatex -output-directory=output/pdf report/final_report.tex` 編譯。報告引用本次封存測量。
 
 <a id="classifier-handoff"></a>
 

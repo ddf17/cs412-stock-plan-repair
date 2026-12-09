@@ -1,0 +1,127 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,booktabs,graphicx,xcolor}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Selecting repair tools for disrupted stock-trading plans},pdfauthor={CS 412 Group 4}}
+\definecolor{ink}{HTML}{183C4B}
+\newcommand{\heading}[1]{\par\medskip{\large\bfseries\color{ink}#1\par}\smallskip}
+\newcommand{\legendtext}[1]{\par\smallskip\noindent\textit{#1}\par}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.13}
+\raggedbottom
+\begin{document}
+\fontsize{11.2}{13.7}\selectfont
+{\sffamily CS 412 \hfill Group 4 \hfill December 2026}\par\medskip
+{\huge\bfseries\color{ink} Selecting repair tools for\\disrupted stock-trading plans\par}
+\smallskip
+{\large Dadi Feng, Shu Chen, and Sanhorn Chen}\par
+\heading{Research question}
+Can a classifier use the state of a failed trading plan to select an effective first repair tool and reduce the cost of restoring feasibility? We evaluate tool selection twice. First, we measure agreement with the first tool that succeeds in an offline labeling cascade. Second, we execute each policy under a shared deadline and validate the orders it returns.
+
+On the five held-out weeks, Gaussian naive Bayes predicted 25 of 27 first-success labels correctly. With one second and three calls, both learned selection and a fixed sequence repaired 24 of 27 invalid plans. The classifier used fewer calls, but its mean end-to-end latency was 1.57 ms against 0.64 ms for the sequence. On a compound disturbance withheld from training, classification accuracy fell to 10/30. Fallback still recovered every case repaired by any comparator at the one-second budget.
+
+\heading{Episodes, observation time and feasibility}
+We used weekly closing prices for 30 stocks in the UCI Dow Jones Index data [1]. The first of 25 observation dates supplies a price lag. For each base task, a seeded generator constructed a \$100,000 account, ten eligible stocks and an initially valid five-stock plan. Each base received four separate updates: updated prices alone, a cash withdrawal, unavailable stocks, or partial execution. Cash, holdings, availability and fills are simulated. Inputs use the previous and current weekly closes. Future prices and returns are excluded.
+
+\begin{center}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Split & Weeks & Episodes & Invalid & R1 & R2 & R3 & No success\\
+\midrule
+Train      &14&180&85&46&21&9&9\\
+Validation &5&60&29&16&6&4&3\\
+Test       &5&60&27&14&7&3&3\\
+\bottomrule
+\end{tabular}
+\end{center}
+\legendtext{Table 1. Formal cohort. Three seeds produced 75 base tasks and 300 episodes. All four variants of a base stay in the same split. An additional 40 pilot episodes use independent IDs and seeds.}
+
+An independent validator checks integer shares, preservation of filled orders, tradability, nonnegative cash and holdings, a 35\% per-stock cap, and a 90\% investment floor. Both percentage limits use the fixed pre-repair portfolio value $V_0$. Cash includes a 0.1\% fee per remaining order, rounded up to cents. Originally valid plans pass through with zero repair calls. Repair rates below use originally invalid episodes as their denominator.
+
+\newpage
+\heading{Learning the first repair tool}
+R1 removes blocked remaining orders and scales remaining buys down. R2 reallocates greedily among the five plan stocks. R3 uses single-worker OR-Tools CP-SAT [2] within the ten-stock universe to minimize price-weighted order changes. Under the one-second offline labeling limit per tool, the first validated success in R1, R2, R3 order supplies the target. A feasible solution within the limit qualifies even if optimality is unproven. The fourth target, \textit{no success}, means no tool succeeded under those conditions. There were no timeouts in the committed formal labels.
+
+The ten predictors comprise two price-change magnitudes, four constraint features and four original-plan features. Examples are the maximum absolute week-over-week price change across plan stocks, cash shortfall divided by $V_0$, blocked tickers with outstanding orders, and remaining buy notional divided by $V_0$. Remaining shares equal full original orders minus filled shares. Tool outputs, control flags and identifiers are excluded.
+
+We tuned scikit-learn models [3] in three expanding windows over distinct training weeks. Each fold fitted its own median imputer and, for kNN, its scaler. The tree depths were 3/5/8, kNN neighbor counts 3/5/9, and forest depths 5/10/unlimited with 100 trees. Gaussian naive Bayes used default smoothing. The validation metric averaged F1 over the same four targets. We froze both the selected model and feature set before evaluating test weeks.
+
+\begin{center}
+\begin{tabular}{lrr@{\hspace{20pt}}lrrr}
+\toprule
+&\multicolumn{2}{c}{Macro-F1} &\multicolumn{4}{c}{Frozen model on test}\\
+Method & CV & Validation & Class & $n$ & Precision & Recall\\
+\midrule
+Majority        &.172&.178&R1&14&1.000&.857\\
+Tree, depth 3   &.803&.898&R2&7&.778&1.000\\
+Gaussian NB     &.594&\textbf{.918}&R3&3&1.000&1.000\\
+kNN, $k=3$      &.426&.631&No success&3&1.000&1.000\\
+Forest, depth 5 &.645&.760&&&&\\
+\bottomrule
+\end{tabular}
+\end{center}
+\legendtext{Table 2. Left: mean training-fold and subsequent validation scores using all features. Right: per-class results for the selected Gaussian naive Bayes model.}
+
+The frozen model scored \textbf{0.950 test macro-F1}. Both errors selected R2 when R1 already sufficed. Of the 27 held-out episodes, three were deliberately constructed all-unavailable controls. Removing them left 22/24 correct and macro-F1 of 0.933 over the three represented classes.
+
+Constraint-only validation macro-F1 was 0.898, compared with 0.178 for market-only and 0.179 for plan-only. Removing constraints reduced the full score from 0.918 to 0.188. Removing market features yielded 0.898. Removing plan features tied the full model, so the prespecified tie-break retained all ten. The fitted depth-three tree split only on blocked ticker count: zero predicted R1, one to three predicted R2, four predicted R3, and five or more predicted no success.
+
+\newpage
+\heading{Actual repairs under a shared budget}
+We compared six policies on every held-out episode. The majority policy starts with the invalid-training majority (R1). The cash rule starts with R1 only for a pure cash violation and otherwise starts with R3. Learned selection starts with its predicted tool, mapping \textit{no success} to R3. After a failed attempt, all active policies try the remaining tools in R1, R2, R3 order without repetition. The majority and fixed-sequence policies therefore follow the same order here.
+
+The primary budget was 1,000 ms and three calls. We also fixed 1, 10, and 100 ms before running either cohort. Each call receives the time left after original-plan validation, selection and earlier attempts. Candidate validation must finish by the deadline. An overrun is timed in full and earns zero credit. We ran each budget independently three times per episode on the same ARM64 Mac, with randomized block and policy order, a pilot warm-up, one native thread and one solver worker. The classifier was loaded once. We resampled whole weeks 5,000 times, pairing policies on the same episodes and repeats.
+
+\begin{center}
+\begin{tabular}{lrrrrr}
+\toprule
+Formal test, 1 second & Repairs & Calls & Mean ms & P95 ms & Change/$V_0$\\
+\midrule
+No repair     &0/27  &0.00&0.01&0.01&---\\
+Majority first&24/27 &1.70&0.62&4.12&.255\\
+Fixed sequence&24/27 &1.70&0.64&4.03&.255\\
+R3 first      &24/27 &1.22&81.68&484.16&.253\\
+Cash rule     &24/27 &1.22&3.21&10.43&.255\\
+Classifier    &24/27 &1.22&1.57&4.95&.255\\
+\bottomrule
+\end{tabular}
+\end{center}
+\legendtext{Table 3. At one second each repeat repaired the same cases. Calls and times average all invalid trials. Change measures gross absolute order modifications at updated prices, conditional on a successful repair.}
+
+\begin{center}
+\includegraphics[width=\linewidth]{artifacts/policy/budget_curve.png}
+\end{center}
+\legendtext{Figure 1. On-time repair rates over three runs per episode. Lines overlap where policies reach the same plans. Already-valid episodes are excluded.}
+
+\newpage
+\heading{When selection helps and when it costs time}
+At 1 ms on the formal test set, the sequence repaired 77.8\% of trials and the classifier repaired 24.7\%. At 10 ms both reached 88.9\%, while R3 first reached 40.7\%. At one second, learned selection saved 0.48 calls per invalid case versus the sequence (paired week-bootstrap 95\% interval 0.37 to 0.64 saved). Its extra mean latency was 0.93 ms (0.87 to 1.02). The median classifier selection step alone was 1.06 ms. R3 first minimized average order change slightly, at substantially higher mean latency. The three all-unavailable controls account for every primary-budget failure.
+
+\heading{Generalization to simultaneous disturbances}
+We generated one new base for each of six independent seeds in each of the same five test weeks. Each of the 30 new plans received the generator's cash withdrawal and unavailability updates simultaneously. None of these base IDs or compound updates appeared in training. All 30 original plans failed. Twenty-nine had both a cash deficit and a blocked order. The single-disturbance formal test had 12 cash-only and 15 availability-only failures.
+
+The frozen classifier predicted R1 for 29 compound cases and R2 for one. Against fresh one-second offline labels (9 R1, 10 R2, 5 R3, 6 no success), it scored 10/30 correct and 0.164 four-class macro-F1. Nevertheless, at one second every active policy repaired 24/30 in each repeat. Mean latency was 0.81 ms for the sequence, 1.80 for the classifier, 28.56 for the rule and 28.44 for R3 first. Removing the six all-unavailable controls left 24/24 repaired. At 1 ms the sequence repaired 63.3\% of trials and the classifier 13.3\%. Generalizing the label and recovering through fallback were empirically different outcomes.
+
+\heading{Three outcomes in the execution traces}
+\textbf{Fallback success.} On compound seed 104, base 019, R1 and R2 both left the portfolio underinvested. In repeat one at 1,000 ms, the classifier policy reached R3 and obtained a validated repair after 6.09 ms.
+
+\textbf{Structural failure.} On formal seed 0, base 019's unavailable variant, all ten stocks were blocked. The classifier predicted no success. R3 reported infeasibility, and R1 and R2 both failed the investment floor.
+
+\textbf{Timeout.} On compound seed 105, base 022, selection consumed 0.906 ms of a 1 ms budget in repeat one and R1 timed out. At 10 ms the same policy validated an R2 repair in 1.255 ms. Separately, a formal R3-first trial returned a valid plan after 5.876 ms against a 1 ms deadline. The benchmark rejected it and recorded the actual time.
+
+\heading{Scope and conclusion}
+High first-tool accuracy reduced calls on single disturbances. Cheap sequential retries gave lower average latency at equal primary-budget coverage on both cohorts. Only five evaluation weeks, synthetic account updates, engineered negative controls and one hardware configuration support these comparisons. Historical closes anchor the snapshots. Real-world repairability, execution prices, returns and production latency remain open questions.
+
+\newpage
+\heading{References}
+[1] Michael Brown. \textit{Dow Jones Index}. UCI Machine Learning Repository, 2013.\\ \href{https://doi.org/10.24432/C5788V}{doi:10.24432/C5788V}. Dataset licensed under CC BY 4.0.
+
+[2] Google for Developers. \textit{OR-Tools CP-SAT Solver}.\\ \url{https://developers.google.com/optimization/cp/cp_solver}.
+
+[3] F. Pedregosa et al. Scikit-learn: Machine Learning in Python. \textit{Journal of Machine Learning Research}, 12, 2825--2830, 2011. \url{https://jmlr.org/papers/v12/pedregosa11a.html}.
+
+\heading{Reproducibility materials}
+The repository contains historical-data attribution and generation checks in \texttt{data/}, per-tool formal labels and outcomes in \texttt{results/}, and the frozen classifier, split audit, confusion matrices and ablations in \texttt{artifacts/formal/}. The new \texttt{artifacts/policy/} directory contains the compound episodes, one row for each policy execution, every candidate order with its validation and timing, and paired week-bootstrap intervals. The README provides commands to reproduce and audit the experiment.
+\end{document}

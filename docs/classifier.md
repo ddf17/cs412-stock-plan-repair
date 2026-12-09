@@ -1,6 +1,12 @@
 # Sanhorn's classifier handoff
 
-The checked-in example under `artifacts/toy/` uses random prices from `planrepair.toy`. Dadi can exercise the policy interface with this artifact. Historical-data results are pending Dadi's fixed cohort and Shu's labels. Run commands and the single-Episode example are in the root README.
+Dadi can load `artifacts/formal/classifier/classifier.joblib` once and call `model.predict(ep)` for each invalid Episode. The root README includes the tested example and training commands. The formal run uses the inputs committed through `710e14b`, including Shu's labels at a one-second limit per tool.
+
+## Formal Results
+
+Of 300 historical-price simulation episodes, 141 had invalid original plans. The chronological training, validation and test sets contained 85, 29 and 27 invalid episodes across 14, five and five observation weeks. Gaussian Naive Bayes with ten features achieved the highest validation macro-F1 (0.918, versus 0.178 for the majority baseline). Removing constraint-violation features reduced its validation macro-F1 to 0.188. Removing original-plan features tied the full model at 0.918, so the prespecified tie-break retained all ten features. On the five held-out weeks, the frozen model classified 25 of 27 episodes correctly (four-class macro-F1 0.950). Both errors selected R2 for episodes where R1 already succeeded.
+
+All 15 `no_success` labels came from deliberately generated controls with all ten tickers unavailable (nine training, three validation, three test). There were zero timeouts in the committed formal labels. Excluding the three test controls from the frozen predictions left 22 of 24 correct. Macro-F1 was 0.933 across the three represented classes (14 R1, seven R2 and three R3), or 0.700 under the fixed four-class convention with zero F1 for the absent class. Performance on naturally occurring repair failures remains unmeasured. [Generator design](../data/README.md) · [Frozen test predictions](../artifacts/formal/classifier/test_predictions.csv)
 
 ## Observation-time features, schema version 1
 
@@ -21,7 +27,7 @@ Let V₀ be the validator's fixed portfolio value in dollars, computed from curr
 | Plan | `remaining_orders` | Number of distinct tickers with rₜ ≠ 0. |
 | Plan | `executed_share_ratio` | Sum of absolute filled shares / sum of absolute full original order shares, across tickers. Undefined for an empty original plan. |
 
-The current generator supplies only updated prices. Both market columns are empty in every toy row. Dadi can supply `meta["prices_before"]` as a ticker-to-USD mapping of prices immediately before the update, known by the observation time. Both aggregates require finite positive before/after prices for every plan ticker. Partial coverage leaves both missing. Volume fields have no agreed observation window or units in this checkout. Adding volume changes requires Dadi's field names, units and observation-time definition. The extractor reads only the specified price key from metadata.
+The formal generator supplies previous-week closes in `meta["prices_before"]` and current-week closes in `ep.prices` for all plan tickers. All 300 rows have complete values for all ten features. Both market aggregates require finite positive before/after prices for every plan ticker. Partial coverage leaves both missing, as does the toy generator's updated-only price snapshot. The formal Episode interface includes prices and omits volume. The extractor reads only the specified price key from metadata.
 
 Undefined quantities are missing in the CSV. Validator early exits or V₀ ≤ 0 leave portfolio-normalized values missing. Integer-share failures leave order-based features missing. Identifiers, split, validation flags, future observations, repaired orders and tool outputs are outside the model allowlist.
 

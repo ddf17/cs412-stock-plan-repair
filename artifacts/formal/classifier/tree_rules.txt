@@ -1,0 +1,12 @@
+formal | train-fitted decision tree | {'max_depth': 3}
+Class order: ['R1', 'R2', 'R3', 'no_success']
+|--- blocked_tickers <= 0.500000
+|   |--- class: R1
+|--- blocked_tickers >  0.500000
+|   |--- blocked_tickers <= 4.500000
+|   |   |--- blocked_tickers <= 3.500000
+|   |   |   |--- class: R2
+|   |   |--- blocked_tickers >  3.500000
+|   |   |   |--- class: R3
+|   |--- blocked_tickers >  4.500000
+|   |   |--- class: no_success

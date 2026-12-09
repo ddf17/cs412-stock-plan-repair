@@ -1,0 +1,45 @@
+{
+  "dataset": "formal",
+  "seed": 0,
+  "method": "gaussian_nb",
+  "params": {},
+  "subset": "all",
+  "columns": [
+    "mean_abs_price_change",
+    "max_abs_price_change",
+    "cash_shortfall_ratio",
+    "concentration_excess",
+    "investment_shortfall",
+    "blocked_tickers",
+    "remaining_buy_ratio",
+    "remaining_sell_ratio",
+    "remaining_orders",
+    "executed_share_ratio"
+  ],
+  "schema_version": 1,
+  "target_order": [
+    "R1",
+    "R2",
+    "R3",
+    "no_success"
+  ],
+  "validation_macro_f1": 0.9181141439205955,
+  "test_macro_f1": 0.9495192307692308,
+  "missing_test_classes": [],
+  "invalid_counts": {
+    "train": 85,
+    "validation": 29,
+    "test": 27
+  },
+  "label_time_limit_s": 1.0,
+  "python": "3.11.15",
+  "packages": {
+    "scikit-learn": "1.9.1",
+    "joblib": "1.6.0",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "pandas": "3.1.2",
+    "ortools": "9.15.6755",
+    "matplotlib": "3.11.2"
+  }
+}

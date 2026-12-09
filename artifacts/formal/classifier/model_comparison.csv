@@ -1,0 +1,6 @@
+method,params,cv_macro_f1,validation_macro_f1,status
+majority,{},0.17197802197802195,0.17777777777777778,ok
+decision_tree,"{""max_depth"": 3}",0.8028902470078941,0.8976190476190476,ok
+gaussian_nb,{},0.5943043884220355,0.9181141439205955,ok
+knn,"{""n_neighbors"": 3}",0.42621360121360113,0.6311188811188811,ok
+random_forest,"{""max_depth"": 5}",0.6448788139964611,0.7598039215686274,ok
